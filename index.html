@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TP2 SCADA — Création & Dynamisation des Vues (WinCC 7.5 & TIA V16)</title>
+    <style>
+        :root {
+            --bg-primary: #060a13;
+            --bg-secondary: #0d1425;
+            --bg-card: #121b30;
+            --bg-elevated: #18233c;
+            --border-color: #1e2d4a;
+            --accent-cyan: #38bdf8;
+            --accent-violet: #818cf8;
+            --accent-emerald: #34d399;
+            --accent-amber: #fbbf24;
+            --accent-rose: #fb7185;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.09) 0%, transparent 40%),
+                radial-gradient(circle at 88% 25%, rgba(129, 140, 248, 0.09) 0%, transparent 45%);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            line-height: 1.65;
+            min-height: 100vh;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(13, 20, 37, 0.88);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .nav-container {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 0.9rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+
+        .brand-badge {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+            color: #060a13;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.1rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.86rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent-cyan);
+        }
+
+        .container {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem 4rem;
+        }
+
+        /* Hero */
+        .hero {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-card));
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2.25rem;
+            margin-bottom: 2.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-violet));
+        }
+
+        .meta-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+        }
+
+        .tag {
+            font-size: 0.76rem;
+            font-family: var(--font-mono);
+            padding: 0.25rem 0.7rem;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+        }
+
+        .tag.violet {
+            background: rgba(129, 140, 248, 0.1);
+            color: var(--accent-violet);
+            border-color: rgba(129, 140, 248, 0.25);
+        }
+
+        h1 {
+            font-size: 1.95rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.75rem;
+            background: linear-gradient(to right, #f8fafc, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-secondary);
+            max-width: 880px;
+            font-size: 0.98rem;
+        }
+
+        /* Section Titles */
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin: 2.75rem 0 1.25rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .section-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .part-badge {
+            background: rgba(129, 140, 248, 0.15);
+            color: var(--accent-violet);
+            border: 1px solid rgba(129, 140, 248, 0.3);
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+        }
+
+        /* Interactive WinCC HMI Simulator */
+        .hmi-wrapper {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.25rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .hmi-frame {
+            background: #b8bcc2;
+            color: #111827;
+            border: 3px solid #334155;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+        }
+
+        .hmi-topbar {
+            background: #9ca3af;
+            border-bottom: 2px solid #6b7280;
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .hmi-nav-icons {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .hmi-icon-btn {
+            background: #e5e7eb;
+            border: 1px solid #4b5563;
+            border-radius: 4px;
+            padding: 0.25rem 0.55rem;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .hmi-icon-btn:hover {
+            background: #dbeafe;
+        }
+
+        .hmi-path {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            color: #1f2937;
+            font-weight: 700;
+        }
+
+        .hmi-clock {
+            background: #1f2937;
+            color: #38bdf8;
+            font-family: var(--font-mono);
+            padding: 0.25rem 0.65rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        /* Pic_win container */
+        .pic-win {
+            min-height: 410px;
+            padding: 1.5rem;
+            background: #c0c4cc;
+            position: relative;
+        }
+
+        .view-title-box {
+            background: #ffffff;
+            border: 2px solid #374151;
+            padding: 0.4rem 1.25rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+            display: inline-block;
+            margin-bottom: 1.25rem;
+            box-shadow: 2px 2px 0 #4b5563;
+        }
+
+        .hmi-bottombar {
+            background: #9ca3af;
+            border-top: 2px solid #6b7280;
+            padding: 0.65rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .hmi-view-btns {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .wincc-btn {
+            background: linear-gradient(to bottom, #f3f4f6, #d1d5db);
+            border: 2px outset #9ca3af;
+            padding: 0.45rem 1.3rem;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            color: #111827;
+            min-width: 110px;
+        }
+
+        .wincc-btn:active {
+            border-style: inset;
+        }
+
+        .wincc-btn.active-view {
+            background: linear-gradient(to bottom, #dbeafe, #93c5fd);
+            border-color: #2563eb;
+            color: #1e3a8a;
+        }
+
+        .wincc-btn.quit-btn {
+            background: linear-gradient(to bottom, #fee2e2, #fca5a5);
+            color: #7f1d1d;
+        }
+
+        /* Intro View Layout */
+        .intro-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        @media (max-width: 768px) {
+            .intro-grid { grid-template-columns: 1fr; }
+        }
+
+        .ole-splash {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            color: #f8fafc;
+            border: 3px ridge #94a3b8;
+            padding: 1.75rem;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .io-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #e5e7eb;
+            border: 1px solid #6b7280;
+            padding: 0.6rem 0.9rem;
+            margin-bottom: 0.75rem;
+            border-radius: 4px;
+        }
+
+        .io-field {
+            background: #4b5563;
+            color: #f9fafb;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            padding: 0.3rem 0.75rem;
+            border: 2px inset #374151;
+            min-width: 95px;
+            text-align: right;
+        }
+
+        .io-field.editable {
+            background: #ffffff;
+            color: #111827;
+        }
+
+        /* Moteur View Layout */
+        .moteur-grid {
+            display: grid;
+            grid-template-columns: 140px 1fr 230px;
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .moteur-grid { grid-template-columns: 1fr; }
+        }
+
+        .switch-col {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            align-items: center;
+            background: #aeb4be;
+            padding: 0.9rem;
+            border: 1px solid #6b7280;
+            border-radius: 6px;
+        }
+
+        .rocker-switch {
+            width: 64px;
+            border: 3px outset #6b7280;
+            cursor: pointer;
+            user-select: none;
+            text-align: center;
+            font-weight: 800;
+            font-size: 0.85rem;
+        }
+
+        .rocker-top {
+            padding: 0.45rem;
+            background: #15803d;
+            color: #ffffff;
+        }
+
+        .rocker-bot {
+            padding: 0.45rem;
+            background: #991b1b;
+            color: #ffffff;
+        }
+
+        .preset-btns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.45rem;
+            margin: 0.75rem 0;
+        }
+
+        .preset-btns button {
+            padding: 0.4rem;
+            font-weight: 700;
+            cursor: pointer;
+            background: #e5e7eb;
+            border: 2px outset #9ca3af;
+            font-size: 0.82rem;
+        }
+
+        .preset-btns button.full-span {
+            grid-column: span 2;
+        }
+
+        .motor-stage {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            background: #b0b6c0;
+            border: 1px solid #6b7280;
+            padding: 0.85rem;
+            border-radius: 6px;
+            margin-top: 0.65rem;
+        }
+
+        .dir-indicator {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            border: 3px solid #374151;
+            background: #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: #1e3a8a;
+        }
+
+        .motor-body {
+            width: 115px;
+            height: 62px;
+            border-radius: 10px;
+            border: 3px solid #1f2937;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.82rem;
+            color: #ffffff;
+            transition: background 0.25s;
+        }
+
+        .bargraphs-col {
+            display: flex;
+            justify-content: space-around;
+            gap: 0.75rem;
+            background: #aeb4be;
+            padding: 0.85rem;
+            border: 1px solid #6b7280;
+            border-radius: 6px;
+        }
+
+        .bar-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .bar-track {
+            width: 36px;
+            height: 190px;
+            background: #4b5563;
+            border: 2px inset #1f2937;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .bar-fill {
+            width: 100%;
+            background: #16a34a;
+            transition: height 0.25s, background-color 0.25s;
+        }
+
+        .threshold-line {
+            position: absolute;
+            bottom: 92.8%; /* 1300 / 1400 */
+            left: -4px;
+            right: -4px;
+            height: 2px;
+            background: #ef4444;
+        }
+
+        /* Tabs for WinCC 7.5 vs TIA V16 */
+        .part-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-bar {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: var(--bg-primary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            padding: 0.45rem 1rem;
+            border-radius: 8px;
+            font-size: 0.86rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+        }
+
+        .tab-btn.tia.active {
+            background: rgba(129, 140, 248, 0.15);
+            color: var(--accent-violet);
+            border-color: var(--accent-violet);
+        }
+
+        .tab-pane {
+            display: none;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        .step-list {
+            list-style: none;
+            counter-reset: step-counter;
+        }
+
+        .step-list li {
+            counter-increment: step-counter;
+            position: relative;
+            padding-left: 2.2rem;
+            margin-bottom: 0.95rem;
+            font-size: 0.93rem;
+            color: var(--text-secondary);
+        }
+
+        .step-list li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0.12rem;
+            width: 1.45rem;
+            height: 1.45rem;
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent-cyan);
+            border-radius: 50%;
+            font-size: 0.76rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+        }
+
+        .why-box {
+            background: rgba(16, 185, 129, 0.07);
+            border-left: 4px solid var(--accent-emerald);
+            border-radius: 0 10px 10px 0;
+            padding: 1rem 1.25rem;
+            margin-top: 1.15rem;
+            font-size: 0.9rem;
+            color: #d1fae5;
+        }
+
+        .why-box strong {
+            color: var(--accent-emerald);
+            display: block;
+            margin-bottom: 0.35rem;
+            font-size: 0.95rem;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            background: rgba(6, 10, 19, 0.9);
+            color: var(--accent-cyan);
+            padding: 0.15rem 0.42rem;
+            border-radius: 4px;
+            font-size: 0.85em;
+            border: 1px solid rgba(56, 189, 248, 0.22);
+        }
+
+        /* Table */
+        .table-wrapper {
+            overflow-x: auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin: 1.25rem 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.88rem;
+        }
+
+        th {
+            background: rgba(6, 10, 19, 0.9);
+            color: var(--accent-cyan);
+            font-weight: 600;
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(30, 45, 74, 0.7);
+            color: var(--text-secondary);
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        /* Checklist */
+        .checklist-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.5rem;
+            margin-top: 2.5rem;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-primary);
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 0.75rem 0 1.25rem;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
+            transition: width 0.3s ease;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.55rem 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .check-item:hover { background: rgba(255, 255, 255, 0.03); }
+
+        .check-item input[type="checkbox"] {
+            margin-top: 0.25rem;
+            accent-color: var(--accent-cyan);
+            width: 16px;
+            height: 16px;
+        }
+
+        .check-item.completed span {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-top: 3rem;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="nav-container">
+        <div class="brand">
+            <span class="brand-badge">SCADA • TP2</span>
+            <span>PosteDeCommande — Vues & Dynamisation</span>
+        </div>
+        <nav class="nav-links">
+            <a href="#simulateur">Simulateur IHM</a>
+            <a href="#partie1">Partie I</a>
+            <a href="#partie2">Partie II</a>
+            <a href="#partie3">Partie III</a>
+            <a href="#partie4">Partie IV</a>
+            <a href="#partie5">Partie V</a>
+            <a href="#partie6">Partie VI</a>
+            <a href="#equivalences">WinCC vs TIA V16</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+    <!-- HERO -->
+    <section class="hero">
+        <div class="meta-tags">
+            <span class="tag">USTHB • Master 2 FGE</span>
+            <span class="tag violet">SIMATIC WinCC 7.5 &amp; TIA Portal V16</span>
+            <span class="tag">Projet : PosteDeCommande / Ventilateur</span>
+        </div>
+        <h1>TP2 — Création et dynamisation d'objets dans des vues du projet</h1>
+        <p>
+            Guide d'ingénierie complet étape par étape (avec justifications techniques et équivalences exactes sous <strong>WinCC 7.5</strong> et <strong>TIA Portal V16</strong>) pour concevoir l'architecture modulaire <code>Accueil.PDL</code>, intégrer le <code>STEP 7 Symbolserver</code>, dynamiser le groupe motoventilateur, configurer les bargraphes à seuil et piloter l'indicateur de sens vectoriel.
+        </p>
+    </section>
+
+    <!-- INTERACTIVE SCADA SIMULATOR -->
+    <section id="simulateur">
+        <div class="section-header">
+            <h2 class="section-title"><span class="part-badge">LIVE HMI</span> Simulateur Interactif de <code>Accueil.PDL</code></h2>
+            <span style="font-size: 0.82rem; color: var(--text-muted);">Teste les boutons INTRO/Moteur, la marche/arrêt, le sens et le seuil rouge &gt; 1300 tr/min</span>
+        </div>
+
+        <div class="hmi-wrapper">
+            <div class="hmi-frame">
+                <div class="hmi-topbar">
+                    <div class="hmi-nav-icons">
+                        <button class="hmi-icon-btn" onclick="switchHmiView('intro')" title="Vue précédente">⬅</button>
+                        <button class="hmi-icon-btn" onclick="switchHmiView('intro')" title="Accueil / Intro">🏠</button>
+                        <button class="hmi-icon-btn" onclick="switchHmiView('moteur')" title="Vue suivante">➡</button>
+                    </div>
+                    <div class="hmi-path" id="hmi-breadcrumb">ACCUEIL.FENETREDEVUE1:INTRO.PDL</div>
+                    <div class="hmi-clock" id="hmi-clock">12:00:00</div>
+                </div>
+
+                <!-- PIC_WIN CONTAINER -->
+                <div class="pic-win" id="pic-win-container">
+                    <!-- INTRO VIEW -->
+                    <div id="view-intro">
+                        <div class="view-title-box">Vue d'ensemble (Intro.PDL)</div>
+                        <div class="intro-grid">
+                            <div class="ole-splash">
+                                <div style="font-size: 0.78rem; color: #38bdf8; font-family: var(--font-mono); margin-bottom: 0.35rem;">OBJET OLE : RTSPLASH.BMP</div>
+                                <div style="font-size: 1.5rem; font-weight: 800;">WinCC®</div>
+                                <div style="font-size: 0.95rem; color: #cbd5e1;">Windows Control Center</div>
+                                <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.65rem;">Station Opérateur Monoposte — PosteDeCommande</div>
+                            </div>
+                            <div>
+                                <div style="font-weight: 700; margin-bottom: 0.6rem; color: #1f2937;">Diagnostic Système PC (Champs E/S Sortie)</div>
+                                <div class="io-row">
+                                    <span><strong>Charge CPU</strong> (<code>S_ChargeDeCPU</code>)</span>
+                                    <span class="io-field" id="sim-cpu">24.6 %</span>
+                                </div>
+                                <div class="io-row">
+                                    <span><strong>Mémoire RAM libre</strong> (<code>S_RAM_libre</code>)</span>
+                                    <span class="io-field" id="sim-ram">68.2 %</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MOTEUR VIEW -->
+                    <div id="view-moteur" style="display: none;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+                            <div class="view-title-box" style="margin-bottom: 0;">Moteur (Moteur.PDL)</div>
+                            <div style="background: #22c55e; color: #052e16; font-weight: 800; padding: 0.35rem 0.85rem; border: 2px solid #14532d; font-size: 0.85rem;">
+                                Valeur de consigne : 0 - 1350 tr/min
+                            </div>
+                        </div>
+
+                        <div class="moteur-grid">
+                            <!-- Col 1: Rocker Switches -->
+                            <div class="switch-col">
+                                <div style="font-size: 0.75rem; font-weight: 700; text-align: center;">Marche / Arrêt<br>(<code>P_MarcheArret</code>)</div>
+                                <div class="rocker-switch" onclick="toggleMotorRun()">
+                                    <div class="rocker-top" id="sw-run-1">I</div>
+                                    <div class="rocker-bot" id="sw-run-0">0</div>
+                                </div>
+
+                                <div style="font-size: 0.75rem; font-weight: 700; text-align: center;">Sens Rotation<br>(<code>ConsigneDeSens</code>)</div>
+                                <div class="rocker-switch" onclick="toggleMotorDir()">
+                                    <div class="rocker-top" id="sw-dir-1">Droit (1)</div>
+                                    <div class="rocker-bot" id="sw-dir-0">Gauche (0)</div>
+                                </div>
+                            </div>
+
+                            <!-- Col 2: I/O Fields, Presets & Motor Graphic -->
+                            <div>
+                                <div class="io-row">
+                                    <span><strong>Consigne de vitesse</strong> (E/S)</span>
+                                    <span class="io-field editable" id="sim-consigne-txt">800</span>
+                                </div>
+                                <div class="io-row">
+                                    <span><strong>Vitesse réelle</strong> (Sortie seule)</span>
+                                    <span class="io-field" id="sim-reelle-txt">800</span>
+                                </div>
+
+                                <div class="preset-btns">
+                                    <button onclick="adjustSetpoint(-100)">-100 tr/min</button>
+                                    <button onclick="adjustSetpoint(100)">+100 tr/min</button>
+                                    <button class="full-span" onclick="setSetpoint(1300)">Consigne = 1300</button>
+                                    <button class="full-span" onclick="setSetpoint(800)">Consigne = 800</button>
+                                    <button class="full-span" onclick="setSetpoint(400)">Consigne = 400</button>
+                                </div>
+
+                                <div class="motor-stage">
+                                    <div style="text-align: center;">
+                                        <div class="dir-indicator" id="sim-dir-emf">↻</div>
+                                        <div style="font-size: 0.72rem; font-weight: 700; margin-top: 0.25rem;" id="sim-dir-label">a_droit.emf</div>
+                                    </div>
+                                    <div class="motor-body" id="sim-motor-box" style="background: #16a34a;">
+                                        MOTEUR ON
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Col 3: Bargraphs -->
+                            <div class="bargraphs-col">
+                                <div class="bar-unit">
+                                    <span style="font-size: 0.76rem; font-weight: 700;">Consigne</span>
+                                    <div class="bar-track">
+                                        <div class="threshold-line" title="Seuil 1300 tr/min"></div>
+                                        <div class="bar-fill" id="bar-consigne" style="height: 57%;"></div>
+                                    </div>
+                                    <span style="font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;" id="bar-consigne-val">800</span>
+                                </div>
+                                <div class="bar-unit">
+                                    <span style="font-size: 0.76rem; font-weight: 700;">Valeur réelle</span>
+                                    <div class="bar-track">
+                                        <div class="threshold-line" title="Seuil 1300 tr/min"></div>
+                                        <div class="bar-fill" id="bar-reelle" style="height: 57%;"></div>
+                                    </div>
+                                    <span style="font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;" id="bar-reelle-val">800</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BOTTOM BAR OF ACCUEIL.PDL -->
+                <div class="hmi-bottombar">
+                    <div class="hmi-view-btns">
+                        <button class="wincc-btn active-view" id="btn-view-intro" onclick="switchHmiView('intro')">INTRO</button>
+                        <button class="wincc-btn" id="btn-view-moteur" onclick="switchHmiView('moteur')">Moteur</button>
+                    </div>
+                    <button class="wincc-btn quit-btn" onclick="alert('Action Runtime : DeactivateRTProject() — Fermeture propre de WinCC Runtime.')">Quitter Runtime</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PARTIE I -->
+    <section id="partie1" class="part-card">
+        <div class="section-header" style="margin-top: 0;">
+            <h2 class="section-title"><span class="part-badge">PARTIE I</span> Architecture Modulaire des Vues &amp; Navigation par Fenêtre de Vues</h2>
+        </div>
+
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab(this, 'p1-wincc')">SIMATIC WinCC 7.5 (Graphics Designer)</button>
+            <button class="tab-btn tia" onclick="switchTab(this, 'p1-tia')">TIA Portal V16 (WinCC Runtime)</button>
+        </div>
+
+        <div id="p1-wincc" class="tab-pane active">
+            <ol class="step-list">
+                <li><strong>Création de la vue maître <code>Accueil.PDL</code> :</strong> Dans WinCC Explorer, clic droit sur <code>Graphics Designer</code> → <em>Nouvelle vue</em>. Renommer en <code>Accueil.PDL</code>. Ouvrir la vue, aller dans <em>Propriétés de la vue → Géométrie</em> et fixer <code>Largeur = 1280</code> et <code>Hauteur = 1024</code> pixels.</li>
+                <li><strong>Insertion de la Fenêtre de vues (<code>Pic_win</code>) :</strong> Dans la palette d'objets, dérouler <code>Objets complexes → Fenêtre de vues</code> et tracer le cadre. Ouvrir ses propriétés :
+                    <br>• <em>Divers → Nom d'objet</em> : <code>Pic_win</code>
+                    <br>• <em>Géométrie</em> : <code>Position X = 0</code>, <code>Position Y = 100</code>, <code>Largeur = 1280</code>, <code>Hauteur = 840</code>
+                    <br>• <em>Divers → Nom de la vue</em> : <code>Intro.PDL</code> (vue affichée par défaut au démarrage).</li>
+                <li><strong>Création de <code>Intro.PDL</code> ($1280 \times 840$) :</strong> Créer une nouvelle vue de dimensions exactement égales à celles de <code>Pic_win</code> ($1280 \times 840$). Insérer un <code>Objet OLE</code> (palette <em>Objets complexes</em>), choisir <em>Créer à partir du fichier</em> et pointer vers <code>C:\Program Files\SIEMENS\WinCC\bin\RTSPLASH.BMP</code> (ou <code>MCPSPLSH.bmp</code> selon la version).</li>
+                <li><strong>Création de <code>Moteur.PDL</code> :</strong> Créer la troisième vue nommée <code>Moteur.PDL</code> (dimensions adaptées à la fenêtre de vues $1280 \times 840$ ou $1280 \times 1024$ avec barre de défilement désactivée).</li>
+                <li><strong>Bandeau supérieur &amp; boutons de navigation :</strong> Ajouter les textes statiques (<em>Vue d'ensemble</em>, <em>Moteur</em>), l'objet <code>Contrôles → WinCC Digital/Analog Clock</code> et les icônes de navigation depuis <code>Affichage → Bibliothèque → Bibliothèque globale → Commande → Navigation entre vues</code>.</li>
+                <li><strong>Configuration des boutons du bas par Liaison directe :</strong> Placer deux boutons sous <code>Pic_win</code> (à $Y &gt; 940$), étiquetés <code>INTRO</code> et <code>Moteur</code>.
+                    <br>• Clic droit sur le bouton <code>INTRO</code> → <em>Propriétés → Onglet Événement → Souris → Clic de souris</em> → clic droit sur l'éclair → <strong>Liaison directe</strong>.
+                    <br>• <em>Source</em> : sélectionner <strong>Constante</strong> et saisir <code>Intro.pdl</code>.
+                    <br>• <em>Cible</em> : sélectionner <strong>Objet dans la vue</strong> → Objet : <code>Pic_win</code> → Propriété : <code>Nom d'objet</code> (<em>PictureName</em>).
+                    <br>• Répéter exactement l'opération sur le bouton <code>Moteur</code> avec la constante source <code>Moteur.pdl</code>.</li>
+                <li><strong>Démarrage Runtime :</strong> Dans WinCC Explorer, double-cliquer sur <code>Ordinateur</code> → onglet <em>Graphics Runtime</em> → définir <code>Accueil.PDL</code> comme <strong>Vue de démarrage</strong> et cocher <strong>Plein écran</strong>.</li>
+            </ol>
+        </div>
+
+        <div id="p1-tia" class="tab-pane">
+            <ol class="step-list">
+                <li><strong>Vue maître <code>Accueil</code> :</strong> Dans l'arborescence TIA Portal V16, ouvrir <code>IHM &gt; Vues &gt; Ajouter une vue</code>, la renommer <code>Accueil</code> et régler sa résolution à $1280 \times 1024$ dans <em>Propriétés → Général</em>.</li>
+                <li><strong>Insertion de l'objet <code>Fenêtre de vue</code> (<em>Screen window</em>) :</strong> Depuis la <em>Boîte à outils → Objets graphiques</em>, glisser une <strong>Fenêtre de vue</strong>. Dans ses propriétés : <code>Nom = Pic_win</code>, <code>X = 0</code>, <code>Y = 100</code>, <code>Largeur = 1280</code>, <code>Hauteur = 840</code>, <code>Vue affichée = Intro</code>.</li>
+                <li><strong>Vues enfants <code>Intro</code> et <code>Moteur</code> :</strong> Créer deux vues de $1280 \times 840$. Sur <code>Intro</code>, insérer un objet <code>Vue graphique</code> (<em>Graphic view</em>) pour afficher le logo WinCC.</li>
+                <li><strong>Navigation par fonction système :</strong> Placer les boutons <code>INTRO</code> et <code>Moteur</code> en bas de la vue <code>Accueil</code>. Sélectionner le bouton <code>INTRO</code> → <em>Propriétés → Événements → Clic</em> → ajouter la fonction système <code>ActiverVueDansFenetreDeVue</code> (<em>ActivateScreenInScreenWindow</em>) avec :
+                    <br>• <em>Nom de la vue</em> : <code>Accueil</code>
+                    <br>• <em>Nom de la fenêtre de vue</em> : <code>Pic_win</code>
+                    <br>• <em>Nom de la vue à activer</em> : <code>Intro</code> (et <code>Moteur</code> pour le second bouton).</li>
+                <li><strong>Paramètres Runtime :</strong> Ouvrir <code>Paramètres Runtime</code> de l'IHM → <em>Général → Vue de démarrage</em> : <code>Accueil</code>, et cocher le mode <strong>Plein écran</strong>.</li>
+            </ol>
+        </div>
+
+        <div class="why-box">
+            <strong>Pourquoi cette architecture à "Fenêtre de vues" (<code>Pic_win</code>) ?</strong>
+            En supervision industrielle, on ne recharge jamais toute l'interface lors d'un changement de page : le bandeau supérieur (horloge, bandeau d'alarmes générales, boutons de retour) et la barre de navigation inférieure doivent rester visibles en permanence. En modifiant dynamiquement la propriété <code>Nom d'objet</code> du conteneur <code>Pic_win</code> ($1280 \times 840$ placé à $Y=100$), seul le contenu central est substitué en mémoire, garantissant une commutation instantanée et une ergonomie conforme aux normes IHM (ISA-101).
+        </div>
+    </section>
+
+    <!-- PARTIE II -->
+    <section id="partie2" class="part-card">
+        <div class="section-header" style="margin-top: 0;">
+            <h2 class="section-title"><span class="part-badge">PARTIE II</span> Champs d'Entrée/Sortie (E/S) &amp; Interrupteur à Bascule (Toggle)</h2>
+        </div>
+
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab(this, 'p2-wincc')">SIMATIC WinCC 7.5</button>
+            <button class="tab-btn tia" onclick="switchTab(this, 'p2-tia')">TIA Portal V16</button>
+        </div>
+
+        <div id="p2-wincc" class="tab-pane active">
+            <ol class="step-list">
+                <li><strong>Champs E/S système sur <code>Intro.PDL</code> :</strong> Dans la palette d'objets, sélectionner <code>Objets complexes → Champ E/S</code> et le placer sur <code>Intro.PDL</code>. Dans la boîte de dialogue de configuration qui s'ouvre (ou via <code>Maj + Double-clic</code>), lier le premier champ à <code>S_ChargeDeCPU</code> et le second à <code>S_RAM_libre</code>, accompagnés de leurs textes statiques.</li>
+                <li><strong>Déverrouillage des couleurs (Règle critique) :</strong> Pour modifier la couleur d'arrière-plan, d'avant-plan ou de texte des champs E/S et textes statiques, ouvrir <em>Propriétés → Représentation</em> et passer l'attribut <strong>Propriétés globales</strong> sur <code>Non</code> (ou <code>0</code>).</li>
+                <li><strong>Champs E/S moteur sur <code>Moteur.PDL</code> :</strong> Placer deux champs E/S reliés respectivement à <code>P_ConsigneDeVitesse</code> et <code>P_VitesseReelle</code> avec leurs libellés statiques.</li>
+                <li><strong>Ajout de l'interrupteur à bascule :</strong> Ouvrir <code>Affichage → Bibliothèque → Bibliothèque globale → Commande → Bascule</code> et glisser l'objet <code>Marche_Arrêt_6</code> (<code>Ein_Aus_6</code>) dans <code>Moteur.PDL</code>.</li>
+                <li><strong>Liaison en bit de bascule (<code>Toggle</code>) :</strong> Ouvrir les <em>Propriétés</em> de <code>Marche_Arrêt_6</code> → aller sous <strong>Propriétés</strong> (et surtout <em>pas</em> sous l'onglet Événements !) → groupe <code>Défini par l'utilisateur 1</code> → attribut <code>Toggle</code>. Faire un clic droit sur l'<strong>ampoule blanche</strong> → <em>Variable</em> → sélectionner <code>P_MarcheArret</code>.</li>
+            </ol>
+        </div>
+
+        <div id="p2-tia" class="tab-pane">
+            <ol class="step-list">
+                <li><strong>Champs E/S sur <code>Intro</code> et <code>Moteur</code> :</strong> Glisser l'objet <code>Champ d'E/S</code> depuis <em>Boîte à outils → Éléments</em>. Dans <em>Propriétés → Général → Processus → Variable</em>, associer <code>S_ChargeDeCPU</code>, <code>S_RAM_libre</code>, <code>P_ConsigneDeVitesse</code> et <code>P_VitesseReelle</code>.</li>
+                <li><strong>Personnalisation des couleurs :</strong> Dans <em>Propriétés → Aspect</em>, désactiver le style prédéfini (<em>Utiliser le style/thème</em>) pour pouvoir appliquer une couleur d'arrière-plan personnalisée.</li>
+                <li><strong>Interrupteur à bascule :</strong> Ouvrir <em>Bibliothèques globales → Buttons and Switches → Master copies → Switches</em>, glisser un interrupteur à deux positions (I/0) et lier sa variable de processus à <code>P_MarcheArret</code> (mode bascule natif).</li>
+            </ol>
+        </div>
+
+        <div class="why-box">
+            <strong>Pourquoi <code>Propriétés globales = Non</code> et pourquoi <code>Propriétés \ Toggle</code> ?</strong>
+            1) Sous WinCC 7.5, l'attribut <em>Propriétés globales = Oui</em> force les objets à hériter du thème graphique global de Windows (couleurs système grises figées). Le passer à <code>Non</code> rend la main au concepteur pour colorer individuellement chaque champ.<br>
+            2) Le composant <code>Marche_Arrêt_6</code> est un objet complexe (<em>Faceplate / Objet utilisateur</em>) dont la logique interne d'inversion de bit ($0 \leftrightarrow 1$) est déjà programmée sur sa propriété personnalisée <code>Toggle</code>. Lier la variable à cette propriété synchronise à la fois l'écriture du bit dans l'API et le basculement visuel du bouton (vert <code>I</code> / rouge <code>0</code>).
+        </div>
+    </section>
+
+    <!-- PARTIE III -->
+    <section id="partie3" class="part-card">
+        <div class="section-header" style="margin-top: 0;">
+            <h2 class="section-title"><span class="part-badge">PARTIE III</span> STEP 7 Symbolserver, Sécurisation des Champs E/S &amp; Quitter Runtime</h2>
+        </div>
+
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab(this, 'p3-wincc')">SIMATIC WinCC 7.5 (Intégré STEP 7)</button>
+            <button class="tab-btn tia" onclick="switchTab(this, 'p3-tia')">TIA Portal V16 (Intégration native)</button>
+        </div>
+
+        <div id="p3-wincc" class="tab-pane active">
+            <ol class="step-list">
+                <li><strong>Ouverture du projet WinCC intégré :</strong> Dans SIMATIC Manager (projet S7 <code>Ventilateur</code>), faire un clic droit sur la station OS <code>PosteDeCommande</code> → <em>Ouvrir objet</em>.</li>
+                <li><strong>Suppression des anciennes liaisons manuelles :</strong> Sur <code>Moteur.PDL</code>, effacer les variables précédemment liées aux deux champs E/S (Consigne et Vitesse réelle).</li>
+                <li><strong>Liaison par Glisser-déposer via STEP 7 Symbolserver :</strong> Afficher la fenêtre des variables (<code>Affichage → Barres d'outils → Variables</code>). Dans l'arborescence source, sélectionner <strong>STEP 7 Symbolserver</strong> → dérouler <code>S7-Programme / Utilisateur</code>. Glisser la variable <code>ConsigneDeVitesse</code> directement sur le premier champ E/S : WinCC génère automatiquement le tag et sa liaison S7.</li>
+                <li><strong>Passage de la vitesse réelle en "Sortie" seule :</strong> Sélectionner le second champ E/S (Vitesse réelle) → <em>Propriétés → Entrée/Sortie → Type de champ</em> → remplacer <code>Entrée/Sortie</code> par <strong>Sortie</strong>. Glisser ensuite <code>S7-Programme/Utilisateur.VitesseReele</code> sur ce champ.</li>
+                <li><strong>Bouton Quitter Runtime (Assistant de dynamisation) :</strong> Sur <code>Accueil.PDL</code>, ajouter un bouton <code>Quitter Runtime</code>. Avec l'assistant de dynamisation (<code>Dynamic Wizard → Fonctions système → Quitter WinCC Runtime</code>), associer l'arrêt propre du Runtime au clic souris.</li>
+            </ol>
+        </div>
+
+        <div id="p3-tia" class="tab-pane">
+            <ol class="step-list">
+                <li><strong>Glisser-déposer natif API → IHM :</strong> Dans TIA Portal V16, l'intégration est native sans serveur externe : ouvrir le bloc de données <code>Utilisateur</code> de l'API côte à côte avec la vue <code>Moteur</code> et glisser <code>ConsigneDeVitesse</code> directement sur le premier champ E/S.</li>
+                <li><strong>Mode Sortie seule :</strong> Sélectionner le champ E/S de la vitesse réelle → <em>Propriétés → Général → Mode</em> → sélectionner <strong>Sortie</strong> (au lieu de <em>Entrée/Sortie</em>), puis y glisser <code>VitesseReele</code>.</li>
+                <li><strong>Bouton d'arrêt Runtime :</strong> Ajouter un bouton sur <code>Accueil</code> → <em>Événements → Clic</em> → fonction système <code>ArreterRuntime</code> (<em>StopRuntime</em>).</li>
+            </ol>
+        </div>
+
+        <div class="why-box">
+            <strong>Pourquoi utiliser le STEP 7 Symbolserver et verrouiller le champ en "Sortie" ?</strong>
+            • <strong>Cohérence symbolique :</strong> Le <em>STEP 7 Symbolserver</em> lit directement la table des mnémoniques et les Blocs de Données (DB) du programme automate. Si l'adresse d'une variable dans le DB est décalée lors d'une recompilation STEP 7, la liaison IHM reste cohérente sans erreur d'adressage absolu.<br>
+            • <strong>Sécurité opérateur :</strong> La consigne doit être en <em>Entrée/Sortie</em> (l'opérateur lit la consigne actuelle et peut en saisir une nouvelle), tandis que la vitesse réelle est une mesure capteur : la laisser en <em>Entrée/Sortie</em> permettrait à un opérateur d'écraser temporairement l'affichage d'une mesure physique.
+        </div>
+    </section>
+
+    <!-- PARTIE IV -->
+    <section id="partie4" class="part-card">
+        <div class="section-header" style="margin-top: 0;">
+            <h2 class="section-title"><span class="part-badge">PARTIE IV</span> Dynamisation du Moteur &amp; Boutons de Consigne Prédéfinis</h2>
+        </div>
+
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab(this, 'p4-wincc')">SIMATIC WinCC 7.5</button>
+            <button class="tab-btn tia" onclick="switchTab(this, 'p4-tia')">TIA Portal V16</button>
+        </div>
+
+        <div id="p4-wincc" class="tab-pane active">
+            <ol class="step-list">
+                <li><strong>Insertion du symbole moteur :</strong> Ouvrir <code>Affichage → Bibliothèque → Bibliothèque globale → Moteurs</code> et glisser un symbole moteur dans <code>Moteur.PDL</code>.</li>
+                <li><strong>Dynamisation couleur via Dialogue Dynamique :</strong> Ouvrir les <em>Propriétés</em> du moteur → <em>Couleurs → Couleur d'arrière-plan</em> (s'assurer que <em>Propriétés globales = Non</em>). Faire un clic droit sur l'ampoule → <strong>Dialogue Dynamique</strong> :
+                    <br>• <em>Expression / Variable</em> : sélectionner <code>S7-Programme/Utilisateur.Tournant</code>.
+                    <br>• <em>Type de données</em> : <strong>Booléen</strong>.
+                    <br>• Configurer <code>Vrai (1) = Vert</code> (moteur en rotation) et <code>Faux (0) = Rouge / Gris</code> (moteur à l'arrêt).</li>
+                <li><strong>Mise à jour de la bascule sur <code>Utilisateur.MarcheArret</code> :</strong> Supprimer l'ancienne variable du bouton à bascule et relier sa propriété <em>Liaison au process / Toggle</em> à <code>S7-Programme/Utilisateur.MarcheArret</code>.</li>
+                <li><strong>Création des 3 boutons de consigne (400, 800, 1300 tr/min) :</strong> Placer 3 boutons étiquetés <code>Consigne = 400</code>, <code>Consigne = 800</code> et <code>Consigne = 1300</code>. Pour chacun, ouvrir <em>Événement → Clic de souris → Liaison directe</em> :
+                    <br>• <em>Source</em> : <strong>Constante</strong> = <code>400</code> (puis <code>800</code>, puis <code>1300</code>).
+                    <br>• <em>Cible</em> : <strong>Variable</strong> = <code>S7-Programme/Utilisateur.ConsigneDeVitesse</code>.</li>
+            </ol>
+        </div>
+
+        <div id="p4-tia" class="tab-pane">
+            <ol class="step-list">
+                <li><strong>Symbole moteur :</strong> Dans <em>Bibliothèques globales → Motors</em> (ou <em>Symbol Library</em>), glisser un moteur sur la vue.</li>
+                <li><strong>Animation de couleur :</strong> Sélectionner le moteur → <em>Propriétés → Animations → Affichage → Dynamiser les couleurs et le clignotement</em>. Lier la variable <code>Utilisateur.Tournant</code> : valeur <code>0</code> → Gris/Rouge, valeur <code>1</code> → Vert.</li>
+                <li><strong>Boutons de consigne rapide :</strong> Créer les 3 boutons (<code>400</code>, <code>800</code>, <code>1300</code>). Sur l'événement <em>Clic</em> de chaque bouton, ajouter la fonction système <code>DefinirVariable</code> (<em>SetTag</em>) avec <em>Variable</em> = <code>Utilisateur.ConsigneDeVitesse</code> et <em>Valeur</em> = <code>400</code> / <code>800</code> / <code>1300</code>.</li>
+            </ol>
+        </div>
+
+        <div class="why-box">
+            <strong>Distinction essentielle : Commande (<code>MarcheArret</code>) vs Retour d'état (<code>Tournant</code>)</strong>
+            En automatisme industriel, on ne colore jamais le symbole moteur avec le bit de commande <code>MarcheArret</code>, mais avec le retour d'état réel <code>Tournant</code> (issu du contact auxiliaire du contacteur ou du variateur). Si l'opérateur appuie sur <em>Marche</em> mais que le disjoncteur moteur est déclenché, <code>MarcheArret</code> vaut <code>1</code> alors que <code>Tournant</code> reste à <code>0</code> : le moteur reste affiché arrêté, signalant immédiatement une discordance.
+        </div>
+    </section>
+
+    <!-- PARTIE V -->
+    <section id="partie5" class="part-card">
+        <div class="section-header" style="margin-top: 0;">
+            <h2 class="section-title"><span class="part-badge">PARTIE V</span> Bargraphes Analogiques &amp; Alarme Visuelle de Seuil (&gt; 1300 tr/min)</h2>
+        </div>
+
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab(this, 'p5-wincc')">SIMATIC WinCC 7.5</button>
+            <button class="tab-btn tia" onclick="switchTab(this, 'p5-tia')">TIA Portal V16</button>
+        </div>
+
+        <div id="p5-wincc" class="tab-pane active">
+            <ol class="step-list">
+                <li><strong>Création des deux bargraphes :</strong> Dans la palette d'objets, sélectionner <code>Objets complexes → Barre</code> et placer deux bargraphes verticaux côte à côte sur <code>Moteur.PDL</code> (un pour la <em>Consigne</em>, un pour la <em>Valeur réelle</em>).</li>
+                <li><strong>Liaison aux variables &amp; échelle 0..1400 :</strong> Dans la boîte de dialogue de configuration de chaque barre (ou via <em>Propriétés → Divers</em>) :
+                    <br>• Lier le premier à <code>S7-Programme/Utilisateur.ConsigneDeVitesse</code> et le second à <code>S7-Programme/Utilisateur.VitesseReele</code>.
+                    <br>• Régler <code>Valeur minimale = 0</code> et <code>Valeur maximale = 1400</code>.</li>
+                <li><strong>Mise en forme &amp; graduations :</strong> Dans <em>Propriétés → Échelle</em> et <em>Styles</em>, ajuster le pas des graduations (ex. tous les 200 tr/min), le nombre de décimales et la couleur normale de la barre (Vert).</li>
+                <li><strong>Configuration du seuil critique à 1300 tr/min :</strong> Ouvrir <em>Propriétés → Seuils</em> :
+                    <br>• Activer le repère de seuil : <code>Repère de seuil → Affichage = Oui</code>.
+                    <br>• Fixer la valeur limite haute à <code>1300</code>.
+                    <br>• Dans l'attribut <code>Couleur de seuil haut</code> (ou <em>Changement de couleur au dépassement</em>), sélectionner le <strong>Rouge</strong>.</li>
+            </ol>
+        </div>
+
+        <div id="p5-tia" class="tab-pane">
+            <ol class="step-list">
+                <li><strong>Insertion de deux objets <code>Barre</code> :</strong> Depuis <em>Boîte à outils → Éléments → Barre</em>, placer les deux bargraphes sur la vue <code>Moteur</code>.</li>
+                <li><strong>Échelle &amp; Variables :</strong> Dans <em>Propriétés → Général</em>, fixer <code>Valeur maximale = 1400</code>, <code>Valeur minimale = 0</code> et relier respectivement <code>Utilisateur.ConsigneDeVitesse</code> et <code>Utilisateur.VitesseReele</code>.</li>
+                <li><strong>Limite haute et changement de couleur :</strong> Aller dans <em>Propriétés → Limites</em>, activer <code>Limite haute 2</code> = <code>1300</code>, puis dans <em>Aspect</em> définir la couleur de remplissage en <strong>Rouge</strong> lorsque la limite haute est franchie.</li>
+            </ol>
+        </div>
+
+        <div class="why-box">
+            <strong>Pourquoi borner l'échelle à 1400 et déclencher le rouge à 1300 tr/min ?</strong>
+            La plage nominale de consigne autorisée du ventilateur est <code>0 – 1350 tr/min</code> (comme indiqué sur le bandeau vert de la vue Moteur). Borner l'échelle graphique à <code>1400</code> laisse une marge visuelle au sommet du bargraphe, tandis que le basculement automatique au <strong>rouge dès 1300 tr/min</strong> fournit à l'opérateur un repère cognitif immédiat de fonctionnement en zone haute / proche de la survitesse.
+        </div>
+    </section>
+
+    <!-- PARTIE VI -->
+    <section id="partie6" class="part-card">
+        <div class="section-header" style="margin-top: 0;">
+            <h2 class="section-title"><span class="part-badge">PARTIE VI</span> Commutateur de Sens &amp; Indicateur d'État Vectoriel (<code>.emf</code>)</h2>
+        </div>
+
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab(this, 'p6-wincc')">SIMATIC WinCC 7.5</button>
+            <button class="tab-btn tia" onclick="switchTab(this, 'p6-tia')">TIA Portal V16</button>
+        </div>
+
+        <div id="p6-wincc" class="tab-pane active">
+            <ol class="step-list">
+                <li><strong>Duplication du sélecteur de commande :</strong> Copier-coller l'interrupteur à bascule Marche/Arrêt et relier cette seconde bascule à la variable de commande <code>S7-Programme/Utilisateur.ConsigneDeSens</code>.</li>
+                <li><strong>Copie des graphiques vectoriels dans <code>GraCS</code> :</strong> Copier les fichiers <code>a_gauche.emf</code> et <code>a_droit.emf</code> depuis le dossier d'exercice <code>ab_exercice</code> directement dans le sous-répertoire <code>GraCS</code> du projet WinCC actif (<code>D:\Entrainement\WINCC5\Ventilateur\wincproj\...\GraCS</code>).</li>
+                <li><strong>Configuration de l'objet complexe <code>Indicateur d'état</code> :</strong> Depuis la palette d'objets (<em>Objets complexes → Indicateur d'état</em>), placer l'indicateur à côté de l'arbre du moteur.</li>
+                <li><strong>Association des états 0 et 1 par Glisser-déposer :</strong> Dans la boîte de dialogue de configuration de l'indicateur d'état :
+                    <br>• Lier la variable d'état <code>S7-Programme/Utilisateur.SensReel</code>.
+                    <br>• Dans la fenêtre de sélection des vues (listant le contenu de <code>GraCS</code>), glisser <code>a_gauche.emf</code> sur la ligne <strong>État 0</strong> (colonne <em>Vue de base</em>) et <code>a_droit.emf</code> sur la ligne <strong>État 1</strong> (colonne <em>Vue de base</em>).</li>
+            </ol>
+        </div>
+
+        <div id="p6-tia" class="tab-pane">
+            <ol class="step-list">
+                <li><strong>Duplication du commutateur :</strong> Dupliquer le commutateur sur la vue <code>Moteur</code> et le relier à <code>Utilisateur.ConsigneDeSens</code>.</li>
+                <li><strong>Création d'une Liste de graphiques :</strong> Dans l'arborescence IHM, ouvrir <code>Listes de textes et de graphiques → Listes de graphiques → Ajouter</code> (nom : <code>Liste_Sens_Moteur</code>). Associer la valeur <code>0</code> à <code>a_gauche.emf</code> et la valeur <code>1</code> à <code>a_droit.emf</code>.</li>
+                <li><strong>Champ d'E/S graphique :</strong> Glisser un <code>Champ d'E/S graphique</code> depuis la boîte à outils, régler son mode sur <strong>Sortie</strong>, sélectionner la liste <code>Liste_Sens_Moteur</code> et le lier à la variable <code>Utilisateur.SensReel</code>.</li>
+            </ol>
+        </div>
+
+        <div class="why-box">
+            <strong>Pourquoi copier les <code>.emf</code> dans le dossier <code>GraCS</code> et utiliser un Indicateur d'état ?</strong>
+            • <strong>Format <code>.emf</code> (Enhanced Metafile) :</strong> Contrairement à un <code>.bmp</code> pixelisé, un fichier <code>.emf</code> est un graphique vectoriel Windows qui conserve une netteté parfaite quelle que soit la taille de redimensionnement dans la vue.<br>
+            • <strong>Répertoire <code>GraCS</code> :</strong> C'est le répertoire racine des ressources graphiques d'un projet WinCC. Placer les fichiers dans <code>GraCS</code> garantit que le projet reste portable (si tu déplaces le projet sur un autre PC, les liens relatifs vers <code>a_gauche.emf</code> et <code>a_droit.emf</code> ne sont pas brisés).
+        </div>
+    </section>
+
+    <!-- EQUIVALENCES TABLE -->
+    <section id="equivalences">
+        <div class="section-header">
+            <h2 class="section-title"><span class="part-badge">SYNTHÈSE</span> Correspondance Complète WinCC 7.5 vs TIA Portal V16</h2>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fonction / Élément du TP2</th>
+                        <th>SIMATIC WinCC 7.5 (Graphics Designer)</th>
+                        <th>TIA Portal V16 (WinCC Runtime)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Conteneur de sous-vues</strong></td>
+                        <td><code>Objets complexes &gt; Fenêtre de vues</code> (<code>Pic_win</code>)</td>
+                        <td><code>Objets graphiques &gt; Fenêtre de vue</code> (<em>Screen window</em>)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Changement de vue dans <code>Pic_win</code></strong></td>
+                        <td><code>Événement &gt; Clic &gt; Liaison directe</code> (Constante <code>"Intro.pdl"</code> &rarr; <code>Pic_win.Nom d'objet</code>)</td>
+                        <td><code>Événements &gt; Clic &gt; ActiverVueDansFenetreDeVue</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Couleurs personnalisées d'un objet</strong></td>
+                        <td><code>Propriétés &gt; Représentation &gt; Propriétés globales = Non</code></td>
+                        <td><code>Propriétés &gt; Aspect &gt; Désactiver le style / thème</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Accès direct aux symboles API</strong></td>
+                        <td><code>Affichage &gt; Barres d'outils &gt; Variables &gt; STEP 7 Symbolserver</code></td>
+                        <td>Glisser-déposer natif depuis le <code>DB Utilisateur</code> de l'API</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Champ E/S lecture seule</strong></td>
+                        <td><code>Propriétés &gt; Entrée/Sortie &gt; Type de champ = Sortie</code></td>
+                        <td><code>Propriétés &gt; Général &gt; Mode = Sortie</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Animation couleur booléenne</strong></td>
+                        <td><code>Dialogue Dynamique</code> sur <code>Couleur d'arrière-plan</code></td>
+                        <td><code>Animations &gt; Dynamiser les couleurs et le clignotement</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Bargraphe avec alarme seuil 1300</strong></td>
+                        <td><code>Objets complexes &gt; Barre</code> (<code>Seuils &gt; Repère de seuil = 1300</code>)</td>
+                        <td><code>Éléments &gt; Barre</code> (<code>Limites &gt; Limite haute 2 = 1300</code>)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Affichage graphique multi-états</strong></td>
+                        <td><code>Objets complexes &gt; Indicateur d'état</code> (fichiers dans <code>GraCS</code>)</td>
+                        <td><code>Liste de graphiques</code> + <code>Champ d'E/S graphique</code></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- CHECKLIST -->
+    <section class="checklist-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="font-size: 1.2rem;">Checklist de Validation TP2 en Salle Machine</h2>
+            <span id="progress-text" style="font-family: var(--font-mono); color: var(--accent-cyan); font-weight: 700;">0 / 8</span>
+        </div>
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+
+        <div id="checklist-items">
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span><strong>Partie I :</strong> Vue maître <code>Accueil.PDL</code> ($1280\times1024$) avec <code>Pic_win</code> ($1280\times840$ à $X=0, Y=100$) et boutons <code>INTRO</code> / <code>Moteur</code> configurés par liaison directe.</span></label>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span><strong>Partie I :</strong> <code>Accueil.PDL</code> définie comme vue de démarrage en mode <strong>Plein écran</strong> dans <code>Ordinateur &gt; Graphics Runtime</code>.</span></label>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span><strong>Partie II :</strong> <code>Propriétés globales = Non</code> activé sur les champs E/S et textes statiques ; bascule <code>Marche_Arrêt_6</code> reliée via <code>Propriétés \ Toggle</code>.</span></label>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span><strong>Partie III :</strong> Variables liées via <code>STEP 7 Symbolserver</code> (<code>Utilisateur.ConsigneDeVitesse</code> et <code>Utilisateur.VitesseReele</code>), champ vitesse réelle passé en mode <strong>Sortie</strong>.</span></label>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span><strong>Partie III :</strong> Bouton <code>Quitter Runtime</code> fonctionnel sur <code>Accueil.PDL</code>.</span></label>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span><strong>Partie IV :</strong> Symbole moteur dynamisé en couleur via <code>Utilisateur.Tournant</code> et 3 boutons de consigne (<code>400</code>, <code>800</code>, <code>1300</code>) configurés.</span></label>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span><strong>Partie V :</strong> Deux bargraphes (échelle <code>0..1400</code>) passant au <strong>rouge</strong> au franchissement du seuil <code>1300</code>.</span></label>
+            <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span><strong>Partie VI :</strong> Fichiers <code>a_gauche.emf</code> et <code>a_droit.emf</code> copiés dans <code>GraCS</code> et associés aux états 0 et 1 de l'indicateur d'état (<code>Utilisateur.SensReel</code>).</span></label>
+        </div>
+    </section>
+</main>
+
+<footer>
+    Préparation TP2 SCADA • SIMATIC WinCC 7.5 &amp; TIA Portal V16 — Dahane Ahmed Lamine &amp; Meriem Tabbi • USTHB Master 2 FGE
+</footer>
+
+<script>
+    // Clock update
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('hmi-clock').textContent = now.toLocaleTimeString('fr-FR');
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // View switcher inside Pic_win
+    function switchHmiView(view) {
+        const introDiv = document.getElementById('view-intro');
+        const moteurDiv = document.getElementById('view-moteur');
+        const btnIntro = document.getElementById('btn-view-intro');
+        const btnMoteur = document.getElementById('btn-view-moteur');
+        const breadcrumb = document.getElementById('hmi-breadcrumb');
+
+        if (view === 'intro') {
+            introDiv.style.display = 'block';
+            moteurDiv.style.display = 'none';
+            btnIntro.classList.add('active-view');
+            btnMoteur.classList.remove('active-view');
+            breadcrumb.textContent = 'ACCUEIL.PIC_WIN:INTRO.PDL';
+        } else {
+            introDiv.style.display = 'none';
+            moteurDiv.style.display = 'block';
+            btnMoteur.classList.add('active-view');
+            btnIntro.classList.remove('active-view');
+            breadcrumb.textContent = 'ACCUEIL.PIC_WIN:MOTEUR.PDL';
+        }
+    }
+
+    // Motor simulation state
+    let motorRunning = true;
+    let motorDirRight = true;
+    let setpoint = 800;
+
+    function renderMotorState() {
+        const actualSpeed = motorRunning ? setpoint : 0;
+
+        document.getElementById('sim-consigne-txt').textContent = setpoint;
+        document.getElementById('sim-reelle-txt').textContent = actualSpeed;
+
+        // Motor graphic
+        const motorBox = document.getElementById('sim-motor-box');
+        if (motorRunning && setpoint > 0) {
+            motorBox.style.background = '#16a34a';
+            motorBox.textContent = 'MOTEUR ON';
+        } else {
+            motorBox.style.background = '#6b7280';
+            motorBox.textContent = 'MOTEUR OFF';
+        }
+
+        // Direction indicator (.emf)
+        const dirEl = document.getElementById('sim-dir-emf');
+        const dirLbl = document.getElementById('sim-dir-label');
+        if (motorDirRight) {
+            dirEl.textContent = '↻';
+            dirLbl.textContent = 'a_droit.emf (1)';
+        } else {
+            dirEl.textContent = '↺';
+            dirLbl.textContent = 'a_gauche.emf (0)';
+        }
+
+        // Bargraphs (0..1400, red > 1300)
+        const pctCons = Math.min(100, Math.round((setpoint / 1400) * 100));
+        const pctReal = Math.min(100, Math.round((actualSpeed / 1400) * 100));
+
+        const barCons = document.getElementById('bar-consigne');
+        const barReal = document.getElementById('bar-reelle');
+
+        barCons.style.height = pctCons + '%';
+        barCons.style.backgroundColor = setpoint > 1300 ? '#dc2626' : '#16a34a';
+        document.getElementById('bar-consigne-val').textContent = setpoint;
+
+        barReal.style.height = pctReal + '%';
+        barReal.style.backgroundColor = actualSpeed > 1300 ? '#dc2626' : '#16a34a';
+        document.getElementById('bar-reelle-val').textContent = actualSpeed;
+    }
+
+    function toggleMotorRun() {
+        motorRunning = !motorRunning;
+        renderMotorState();
+    }
+
+    function toggleMotorDir() {
+        motorDirRight = !motorDirRight;
+        renderMotorState();
+    }
+
+    function setSetpoint(val) {
+        setpoint = Math.max(0, Math.min(1400, val));
+        renderMotorState();
+    }
+
+    function adjustSetpoint(delta) {
+        setSetpoint(setpoint + delta);
+    }
+
+    // Tabs switcher
+    function switchTab(btn, paneId) {
+        const card = btn.closest('.part-card');
+        card.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        card.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(paneId).classList.add('active');
+    }
+
+    // Checklist progress
+    function updateProgress() {
+        const checkboxes = document.querySelectorAll('#checklist-items input[type="checkbox"]');
+        let checked = 0;
+        checkboxes.forEach(cb => {
+            if (cb.checked) {
+                checked++;
+                cb.parentElement.classList.add('completed');
+            } else {
+                cb.parentElement.classList.remove('completed');
+            }
+        });
+        const total = checkboxes.length;
+        document.getElementById('progress-text').textContent = `${checked} / ${total}`;
+        document.getElementById('progress-fill').style.width = `${Math.round((checked / total) * 100)}%`;
+    }
+
+    renderMotorState();
+</script>
+</body>
+</html>
